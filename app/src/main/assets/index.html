@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220"><link rel="manifest" href="./manifest.webmanifest"><title>金价梯度 · USD/CNY</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#121c2d;--line:#23334b;--muted:#8ea2bd;--text:#eef4ff;--gold:#f4c65e;--green:#58d6a1;--red:#ff7c86}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#1a3150 0,transparent 45%),var(--bg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--text)}.wrap{max-width:800px;margin:auto;padding:20px 14px 40px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:13px;color:var(--muted);letter-spacing:.12em}.btn{border:1px solid var(--line);background:#17253a;color:var(--text);border-radius:12px;padding:10px 14px;font-weight:600;cursor:pointer}.btn:active{transform:scale(.98)}.hero{margin-top:20px;background:linear-gradient(140deg,#172943,#111b2c);border:1px solid #2b405e;border-radius:24px;padding:22px;box-shadow:0 16px 45px #0003}.label{color:var(--muted);font-size:13px}.price{font-size:clamp(40px,10vw,62px);font-weight:750;letter-spacing:-.04em;color:var(--gold);margin:4px 0}.unit{font-size:15px;color:#d5e0ef}.subline{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.pill{border:1px solid #2c405d;border-radius:999px;padding:7px 10px;color:#d8e3f1;font-size:13px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}.tile .value{font-size:20px;font-weight:700;margin-top:4px}.section{margin-top:20px}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}.section-head h2{font-size:17px;margin:0}.list{display:flex;flex-direction:column;gap:7px}.rowprice{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:center;gap:8px;padding:12px 14px;border-radius:13px;background:#101a2a;border:1px solid #1e2e44;font-variant-numeric:tabular-nums}.rowprice.current{border-color:#d4a846;background:#28251d;box-shadow:inset 0 0 0 1px #d4a84644}.usd{font-weight:650}.cny{text-align:right;font-weight:750;color:#e7edf8}.diff{text-align:right;color:var(--muted);font-size:12px}.current .diff{color:var(--gold)}.foot{font-size:12px;color:var(--muted);margin-top:18px;line-height:1.6}.status{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;margin-top:10px}.dot{height:7px;width:7px;border-radius:50%;background:var(--green)}.dot.warn{background:var(--gold)}.dot.err{background:var(--red)}.loading{opacity:.7}.error{color:var(--red)}@media(min-width:650px){.wrap{padding:26px}.hero{padding:30px}.grid{gap:14px}.rowprice{padding:14px 18px}}
+</style></head><body><main class="wrap">
+<header class="top"><div><div class="brand">GOLD · CURRENCY CONVERTER</div><div style="font-size:20px;font-weight:700">金价美元梯度 / 人民币克价</div></div><button id="refresh" class="btn">↻ 刷新</button></header>
+<section class="hero"><div class="label">国际黄金实时现货价 · XAU/USD（中心价不取整）</div><div id="gold" class="price">--</div><div class="unit">美元 / 金衡盎司</div><div class="subline"><span class="pill">人民币克价 <b id="spotcny">--</b> 元/g</span><span class="pill">汇率 <b id="fx">--</b></span></div><div class="status"><span id="dot" class="dot warn"></span><span id="status">正在获取数据…</span></div></section>
+<div class="grid"><div class="tile"><div class="label">美元兑人民币</div><div id="fxbox" class="value">--</div><div class="label">USD/CNY</div></div><div class="tile"><div class="label">黄金换算公式</div><div class="value" style="font-size:16px">金价 × 汇率 ÷ 31.1034768</div><div class="label">元 / 克（纯金理论价）</div></div></div>
+<section class="section"><div class="section-head"><h2>价格梯度</h2><span class="label">以实时现货价为中心上下各6档 · 每档 ±$50（不将中心价取整）</span></div><div id="ladder" class="list"></div></section>
+<p class="foot">数据源：XAUS XAU/USD现货接口（报价缓存约60秒，价格保留原始两位小数；检查 stale 状态和 price_as_of），备用 Metals.live，再备用 Gold API（若整数报价则明确标记精度不足）。汇率使用 Frankfurter USD/CNY参考汇率，备用 ExchangeRate-API；汇率为参考价，并非实时外汇成交价。本页面展示理论人民币克价，不含国内金店/银行手续费、买卖价差、税费或溢价。若接口失败，页面会明确提示，不把模拟数值当实时行情。</p>
+</main><script>
+const OZ_G=31.1034768, STEP=50, N=6;
+const $=id=>document.getElementById(id);
+function calcPerGram(usdOz, fx){return usdOz*fx/OZ_G;}
+function ladder(spot,fx){return Array.from({length:2*N+1},(_,i)=>{let usd=spot+(i-N)*STEP;return {usd,cny:calcPerGram(usd,fx),isCenter:i===N}})}
+function fmtSpot(x){return Number(x).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});}
+function render(spot,fx){$('gold').textContent=fmtSpot(spot);$('fx').textContent=fx.toFixed(5);$('fxbox').textContent=fx.toFixed(5);$('spotcny').textContent=calcPerGram(spot,fx).toFixed(2);$('ladder').innerHTML=ladder(spot,fx).map(r=>`<div class="rowprice ${r.isCenter?'current':''}"><div class="usd">$${fmtSpot(r.usd)}</div><div class="cny">¥${r.cny.toFixed(2)} /g</div><div class="diff">${r.isCenter?'实时现货基准':`${r.usd-spot>=0?'+':''}${(r.usd-spot).toFixed(0)} USD`}</div></div>`).join('')}
+async function fetchJSON(url, timeoutMs=12000){
+  const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{const res=await fetch(url,{cache:'no-store',signal:controller.signal,headers:{'Accept':'application/json'}});if(!res.ok)throw new Error(`HTTP ${res.status}`);return await res.json();}
+  finally{clearTimeout(timer)}
+}
+async function getGold(){
+  // XAUS offers a browser-CORS enabled XAU/USD spot feed with explicit freshness fields.
+  // Preserve the provider's raw decimal quote; never round the center spot.
+  try{
+    const d=await fetchJSON('https://xaus.com/api/v1/spot?compact=1');
+    const price=Number(d.spot_usd_oz ?? (d.xau?.currency==='USD' && d.xau?.unit==='troy_oz' ? d.xau?.price : null));
+    const stale=Boolean(d.stale || d.canonical_data_state?.status==='stale' || d.data_state?.status==='stale');
+    const time=d.price_as_of||d.price_asof||d.updated_at||d.updatedAt||d.canonical_data_state?.as_of||d.data_state?.as_of||null;
+    if(Number.isFinite(price)&&price>0&&!stale)return {price,time,source:'XAUS XAU/USD现货（约60秒缓存）',precision:Number(String(price).split('.')[1]?.length||0),stale:false};
+    if(stale)throw new Error('XAUS标记为过期行情');
+    throw new Error('XAUS响应缺少有效spot_usd_oz字段');
+  }catch(xausErr){
+    // Secondary feed. Validate structure and preserve decimal if present.
+    try{
+      const d=await fetchJSON('https://api.metals.live/v1/spot');
+      let price=null,time=null;
+      if(Array.isArray(d)){
+        for(const x of d){if(x&&typeof x==='object'){
+          const candidate=x.gold??x.XAU??x.price;
+          if(candidate!==undefined){price=Number(candidate);time=x.timestamp??x.time??null;break;}
+        }}
+      } else if(d&&typeof d==='object'){
+        const candidate=d.gold??d.XAU??d.price??d.rate?.price;
+        if(candidate!==undefined){price=Number(candidate);time=d.timestamp??d.time??d.updatedAt??null;}
+      }
+      if(Number.isFinite(price)&&price>0)return {price,time,source:'Metals.live备用（需留意报价更新时间）',precision:Number(String(price).split('.')[1]?.length||0),stale:false};
+      throw new Error('Metals.live响应结构/价格异常');
+    }catch(metalsErr){
+      try{
+        const d=await fetchJSON('https://api.gold-api.com/price/XAU');
+        const price=Number(d.price);
+        if(Number.isFinite(price)&&price>0)return {price,time:d.updatedAt||d.updatedAtReadable||null,source:'Gold API备用',precision:Number(String(d.price).split('.')[1]?.length||0),integerFeed:!String(d.price).includes('.')};
+        throw new Error('备用接口报价异常');
+      }catch(_secondary){throw new Error('金价实时接口不可用；请勿将整数备用报价当作精确实时价格。XAUS/Metals.live/Gold API均失败');}
+    }
+  }
+}
+async function getFX(){
+  // Frankfurter v2, avoids legacy .app redirect/CORS problem.
+  try{const d=await fetchJSON('https://api.frankfurter.dev/v2/rate/usd/cny');const rate=Number(d.rate);if(rate>0)return {rate,date:d.date||null,source:'Frankfurter'};throw new Error('汇率数据异常');}
+  catch(primary){
+    try{const d=await fetchJSON('https://open.er-api.com/v6/latest/USD');const rate=Number(d?.rates?.CNY);if(rate>0)return {rate,date:d.time_last_update_utc||d.time_last_update_unix||null,source:'ExchangeRate-API备用'};}catch(_secondary){}
+    throw new Error('汇率接口连接失败（主/备用接口均不可用）');
+  }
+}
+async function load(){
+ const b=$('refresh');b.disabled=true;b.textContent='更新中…';$('status').textContent='正在分别连接金价和汇率接口…';$('dot').className='dot warn';
+ try{
+  const [goldResult,fxResult]=await Promise.allSettled([getGold(),getFX()]);
+  if(goldResult.status==='rejected'||fxResult.status==='rejected'){
+    const msgs=[];if(goldResult.status==='rejected')msgs.push(goldResult.reason?.message||'金价获取失败');if(fxResult.status==='rejected')msgs.push(fxResult.reason?.message||'汇率获取失败');
+    $('status').textContent='行情未完整：'+msgs.join('；');$('dot').className='dot err';
+    // Do not present partial/old values as current: if one side is missing, leave last displayed values but clearly mark stale.
+    return;
+  }
+  const g=goldResult.value,f=fxResult.value;render(g.price,f.rate);
+  const goldTime=g.time?(Number.isFinite(Date.parse(g.time))?new Date(g.time).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):String(g.time)):'接口未提供时间';
+  const fxDate=f.date?String(f.date):'未提供日期';
+  $('status').textContent=`连接正常 · 中心原始报价 ${fmtSpot(g.price)} USD/oz · ${g.source} · 行情时间 ${goldTime} · 汇率 ${f.source} ${fxDate}${g.integerFeed?' · 警告：此备用源为整数精度，报价精度不足':''}`;$('dot').className='dot';
+ }catch(e){$('status').textContent='行情获取失败：'+(e.message||'未知错误');$('dot').className='dot err';}
+ finally{b.disabled=false;b.textContent='↻ 刷新'}
+}
+$('refresh').addEventListener('click',load);load();setInterval(load,30000);
+// Expose pure calculations for automated checks.
+window.GoldFX={calcPerGram,ladder,OZ_G,STEP,N,fmtSpot};if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script></body></html>
+
