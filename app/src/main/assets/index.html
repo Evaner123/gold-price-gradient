@@ -89,5 +89,135 @@ async function load(){
 $('refresh').addEventListener('click',load);load();setInterval(load,30000);
 // Expose pure calculations for automated checks.
 window.GoldFX={calcPerGram,ladder,OZ_G,STEP,N,fmtSpot};if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+</script></body>
+<section class="custom-price-panel">
+  <h3>自定义价格查询</h3>
+  <p>输入伦敦金价格（美元/盎司）</p>
+
+  <div class="custom-price-input">
+    <input
+      id="customGoldPrice"
+      type="number"
+      step="0.01"
+      placeholder="输入价格，例如 4100"
+    />
+    <button onclick="queryCustomGold()">查询</button>
+  </div>
+
+  <div class="custom-price-shortcuts">
+    <button onclick="adjustCustomGold(-100)">-100</button>
+    <button onclick="adjustCustomGold(-50)">-50</button>
+    <button onclick="useLiveGoldPrice()">实时价</button>
+    <button onclick="adjustCustomGold(50)">+50</button>
+    <button onclick="adjustCustomGold(100)">+100</button>
+  </div>
+
+  <div id="customGoldResult">
+    请输入价格后查询
+  </div>
+</section>
+
+<style>
+.custom-price-panel {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--panel, #f2f3f5);
+}
+.custom-price-input {
+  display: flex;
+  gap: 8px;
+}
+.custom-price-input input {
+  min-width: 0;
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #aaa;
+  font-size: 17px;
+}
+.custom-price-input button,
+.custom-price-shortcuts button {
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #bd923e;
+  color: white;
+}
+.custom-price-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0;
+}
+#customGoldResult {
+  font-size: 18px;
+  font-weight: bold;
+  margin-top: 12px;
+  line-height: 1.8;
+}
+</style>
+
+<script>
+function queryCustomGold() {
+  const price = Number(
+    document.getElementById("customGoldPrice").value
+  );
+
+  if (!Number.isFinite(price) || price <= 0) {
+    document.getElementById("customGoldResult").textContent =
+      "请输入有效的黄金价格";
+    return;
+  }
+
+  // 读取当前页面的美元兑人民币汇率
+  const fx = Number(
+    window.currentUsdCnyRate ??
+    window.usdCnyRate ??
+    window.exchangeRate
+  );
+
+  if (!Number.isFinite(fx) || fx <= 0) {
+    document.getElementById("customGoldResult").textContent =
+      "暂时无法读取汇率，请检查汇率变量";
+    return;
+  }
+
+  const gramPrice = price * fx / 31.1034768;
+
+  document.getElementById("customGoldResult").innerHTML =
+    "查询金价：" + price.toFixed(2) + " 美元/盎司<br>" +
+    "人民币克价：" + gramPrice.toFixed(2) + " 元/克<br>" +
+    "下方一档：" + (price - 50).toFixed(2) + " 美元/盎司<br>" +
+    "上方一档：" + (price + 50).toFixed(2) + " 美元/盎司";
+}
+
+function adjustCustomGold(delta) {
+  const input = document.getElementById("customGoldPrice");
+  const current = Number(input.value);
+
+  if (!Number.isFinite(current) || current <= 0) return;
+
+  input.value = (current + delta).toFixed(2);
+  queryCustomGold();
+}
+
+function useLiveGoldPrice() {
+  const live = Number(
+    window.currentGoldPrice ??
+    window.goldPrice ??
+    window.spotPrice
+  );
+
+  if (!Number.isFinite(live) || live <= 0) {
+    document.getElementById("customGoldResult").textContent =
+      "无法读取实时金价，请检查行情变量";
+    return;
+  }
+
+  document.getElementById("customGoldPrice").value = live.toFixed(2);
+  queryCustomGold();
+}
+</script>
+</html>
 
